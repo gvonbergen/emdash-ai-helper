@@ -30,6 +30,35 @@ export interface Prompt {
 	user: string;
 }
 
+/**
+ * Markup and structure that must never reach a meta description.
+ *
+ * The guard keys on markup, not on punctuation. Apostrophes and quotation
+ * marks are deliberately absent from this list: `Zermatt’s`, `Luzern's`, and
+ * `“Pilatus”` are ordinary prose, and rejecting them cost real descriptions
+ * (SwissGlam staging reported most of its `NOT_PLAIN_TEXT` rejections as
+ * possessive apostrophes). Everything matched here is formatting the entry
+ * would render literally, so accepting it would leak markup into the
+ * `<meta name="description">` tag.
+ */
+const MARKUP_PATTERNS: readonly RegExp[] = [
+	// HTML tags (`<b>`, `</p>`) and autolinked URLs (`<https://example.com>`).
+	/[<>]/,
+	// Fenced code blocks and inline code spans.
+	/`/,
+	// Markdown emphasis and strikethrough: `*x*`, `**x**`, `__x__`, `~~x~~`.
+	// A lone `~` ("~1200 metres") and a lone `_` (an identifier) stay valid.
+	/\*|_{2}|~{2}/,
+	// ATX headings, including ones flattened onto one line by normalization.
+	/(?:^|\s)#{1,6}\s/,
+	// JSON objects and `{placeholder}` templates.
+	/[{}]/,
+	// Escape sequences and backslash paths.
+	/\\/,
+	// Markdown links (`[text](url)`) and bracketed references.
+	/\[[^\]]*\]/,
+];
+
 const REFUSAL_MARKERS = [
 	"i cannot",
 	"i can't",
@@ -93,7 +122,14 @@ export function normalizeDescription(raw: string, maxLength: number): string {
 	return text;
 }
 
-/** Validate a normalized description against the configured length contract. */
+/**
+ * Validate a normalized description against the configured length contract.
+ *
+ * `NOT_PLAIN_TEXT` fires on markup and structure (see `MARKUP_PATTERNS`), not
+ * on punctuation: apostrophes and quotation marks, ASCII or typographic, are
+ * accepted prose. The length, link, refusal-marker, and normalization rules
+ * are independent of that guard and unchanged by it.
+ */
 export function validateDescription(
 	value: string,
 	minLength: number,
@@ -104,7 +140,9 @@ export function validateDescription(
 	if (/https?:\/\//i.test(value) || /\bwww\./i.test(value)) {
 		return { ok: false, issue: "CONTAINS_LINK" };
 	}
-	if (/["'`<>\\{}[\]]/.test(value)) return { ok: false, issue: "NOT_PLAIN_TEXT" };
+	if (MARKUP_PATTERNS.some((pattern) => pattern.test(value))) {
+		return { ok: false, issue: "NOT_PLAIN_TEXT" };
+	}
 	if (REFUSAL_MARKERS.some((marker) => value.toLowerCase().includes(marker))) {
 		return { ok: false, issue: "REFUSAL" };
 	}
