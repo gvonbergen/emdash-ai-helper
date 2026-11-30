@@ -64,6 +64,58 @@ describe("description validation", () => {
 		expect(validateDescription(value, 70, 160)).toEqual({ ok: false, issue: "NOT_PLAIN_TEXT" });
 	});
 
+	it("accepts a typographic possessive apostrophe", () => {
+		const value =
+			"Zermatt\u2019s Matterhorn Glacier Paradise offers the highest cable car station in the Alps, open year-round for guided summer climbs.";
+		expect(validateDescription(value, 70, 160)).toEqual({ ok: true, value });
+	});
+
+	it("accepts an ASCII possessive apostrophe", () => {
+		const value =
+			"Luzern's old town is worth visiting in spring, when the Kapellbruche footbridge opens onto the lakefront promenade for walkers.";
+		expect(validateDescription(value, 70, 160)).toEqual({ ok: true, value });
+	});
+
+	it("accepts a plural possessive apostrophe", () => {
+		const value =
+			"The Alps' high routes close in November, so hikers plan the Panixerpass traverse between July and September and carry a bivy for the cold nights.";
+		expect(validateDescription(value, 70, 160)).toEqual({ ok: true, value });
+	});
+
+	it("accepts a quoted title in typographic quotes", () => {
+		const value =
+			"The \u201CPilatus\u201D railway climbs from Alpnachstad to the summit above Lucerne, the steepest cogwheel line in the world at forty-eight percent.";
+		expect(validateDescription(value, 70, 160)).toEqual({ ok: true, value });
+	});
+
+	it("accepts a quoted title in ASCII quotes", () => {
+		const value =
+			'"Swiss Glamping" lists lakeside tents near Thun, each with a wood stove, a private deck, and a night sky the city lights never reach.';
+		expect(validateDescription(value, 70, 160)).toEqual({ ok: true, value });
+	});
+
+	it.each([
+		["an HTML tag", "Best <b>trails</b> near Lucerne, with the Pilatus panorama route listed with seasonal opening dates for hikers."],
+		["angle brackets", "Read more at <example.com/trails> about the Pilatus panorama route near Lucerne in summer and winter seasons."],
+		["markdown emphasis", "Hikers should carry microspikes **in winter** when the tram from Lucerne is closed and the trail surface turns to ice."],
+		["underscore emphasis", "The __Pilatus__ panorama route near Lucerne is listed with seasonal opening dates for hikers and walkers on the summit."],
+		["strikethrough", "The ~~closed~~ tram from Lucerne runs daily, with seasonal opening dates listed for hikers and walkers on the summit."],
+		["an ATX heading", "# Trails near Lucerne, with the Pilatus panorama route listed with seasonal opening dates for hikers and walkers."],
+		["JSON", '{"trails": ["Pilatus", "Rigi"], "note": "seasonal"} is not a plain-text description of the article above.'],
+		["a template placeholder", "The {season} opening dates for the Pilatus panorama route near Lucerne are published by the cable car company each year."],
+		["backslashes", "Run echo C:\\path\\to\\file on Windows before the hike near Lucerne closes for the winter season every single year."],
+		["inline code", "Trail guide: `pilatus.md` lists the routes near Lucerne with seasonal opening dates for hikers and walkers."],
+		["a bracketed reference", "See [the trail guide] for the Pilatus panorama route, listed with seasonal opening dates for hikers near Lucerne."],
+	])("rejects %s", (_label: string, value: string) => {
+		expect(validateDescription(value, 70, 160)).toEqual({ ok: false, issue: "NOT_PLAIN_TEXT" });
+	});
+
+	it("keeps rejecting text outside the length contract", () => {
+		expect(validateDescription("A".repeat(70), 70, 160)).toEqual({ ok: true, value: "A".repeat(70) });
+		expect(validateDescription("A".repeat(160), 70, 160)).toEqual({ ok: true, value: "A".repeat(160) });
+		expect(validateDescription("A".repeat(161), 70, 160)).toEqual({ ok: false, issue: "TOO_LONG" });
+	});
+
 	it("rejects refusal replies", () => {
 		const value = `I cannot summarize this. ${"A".repeat(100)}`;
 		expect(validateDescription(value, 70, 160)).toEqual({ ok: false, issue: "REFUSAL" });

@@ -45,8 +45,11 @@ Editors keep full control: a description typed by a human is never overwritten.
   only. The AI endpoint is never called while a visitor loads a page.
 - **Validated output.** Descriptions must be 70–160 characters (configurable),
   single-line, free of links, markup, and refusal boilerplate, and grounded only
-  in the entry's text. Answers that overshoot are trimmed to a word boundary;
-  answers that fail validation are discarded, not padded.
+  in the entry's text. The markup check keys on structure, not punctuation, so
+  apostrophes and quotation marks are ordinary prose (`Zermatt's`, `Zermatt’s`,
+  `“Pilatus”`) while HTML tags, code fences, markdown emphasis, JSON, and
+  backslashes are rejected. Answers that overshoot are trimmed to a word
+  boundary; answers that fail validation are discarded, not padded.
 
 ## Where the description is stored
 

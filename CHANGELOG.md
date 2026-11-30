@@ -6,6 +6,19 @@ git tags.
 
 ## Unreleased
 
+- The `NOT_PLAIN_TEXT` description guard no longer rejects ordinary prose. It
+  fired on any apostrophe or quotation mark, so possessives like `Zermatt's`
+  and `Zermatt’s` and quoted titles failed validation and were discarded; on
+  SwissGlam staging this accounted for 133 of the 166 failed descriptions. The
+  guard now keys on markup and structure instead of punctuation — HTML tags and
+  angle brackets, code fences and inline code, markdown emphasis
+  (`*x*`, `**x**`, `__x__`, `~~x~~`), ATX headings, JSON and `{placeholder}`
+  templates, backslashes, and bracketed links — so typographic and ASCII
+  apostrophes and quotation marks are accepted prose. Markdown emphasis that
+  previously slipped through the character class (`**in winter**`) is now
+  rejected. The length contract, link detection, refusal markers, and
+  normalization are unchanged, as are the prompt, the storage channels, and
+  every skip reason.
 - The publish hook, the `diagnostics` route, and the `test-endpoint` probe now
   each resolve their settings with a single `settings.list()` batch read per
   invocation instead of eight per-key `settings.get` reads. The batch is a
